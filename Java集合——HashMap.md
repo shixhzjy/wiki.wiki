@@ -1,8 +1,10 @@
-HashMap是一个散列表，存储的是键值对，key-value。内部数据结构是数组+链表/红黑树。
-不是线程安全的。
-key、value都可以是null。
-不是有序的。
-HashMap继承AbstractMap，实现了Map、Cloneable、Serializable接口。
+### HashMap简介
+HashMap继承AbstractMap，实现了Map、Cloneable、Serializable接口。特征：
+* HashMap是一个散列表，存储的是键值对，key-value。内部数据结构，Jdk1.7之前是数组+链表，Jdk1.8后是数组+链表或数组+红黑树。
+* 不是线程安全的。如果在多线程情况下，用ConcurrentHashMap。
+* key、value都可以是null。
+* 不是有序的。
+* 快速失败。由所有此类的“collection 视图方法”所返回的迭代器都是快速失败的：在迭代器创建之后，如果从结构上对映射进行修改，除非通过迭代器本身的 remove 方法，其他任何时间任何方式的修改，迭代器都将抛出 ConcurrentModificationException。
 
 影响HashMap性能的两个参数：容量、加载因子。
 * 容量是哈希表中桶的数量，初始容量只是哈希表在创建时的容量。必须是2^n，为什么必须是2的倍数？
