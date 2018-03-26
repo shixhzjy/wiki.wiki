@@ -18,55 +18,60 @@ HashMap默认的容量是16，加载因子是0.75，存储的键值对数量=16*
 ### put操作原理
 源码：
 ````Java
-    final V putVal(int hash, K key, V value, boolean onlyIfAbsent,boolean evict) {
-        Node<K,V>[] tab; Node<K,V> p; int n, i;
-        //判断table是否为空，
-        if ((tab = table) == null || (n = tab.length) == 0)
-            n = (tab = resize()).length;//创建一个新的table数组，并且获取该数组的长度
-        //根据键值key计算hash值得到插入的数组索引i，如果table[i]==null，直接新建节点添加   
-        if ((p = tab[i = (n - 1) & hash]) == null)
-            tab[i] = newNode(hash, key, value, null);
-        else {//如果对应的节点存在
-            Node<K,V> e; K k;
-            //判断table[i]的首个元素是否和key一样，如果相同直接覆盖value
-            if (p.hash == hash &&
-                ((k = p.key) == key || (key != null && key.equals(k))))
-                e = p;
-            //判断table[i] 是否为treeNode，即table[i] 是否是红黑树，如果是红黑树，则直接在树中插入键值对
-            else if (p instanceof TreeNode)
-                e = ((TreeNode<K,V>)p).putTreeVal(this, tab, hash, key, value);
-           // 该链为链表
-            else {
-            //遍历table[i]，判断链表长度是否大于TREEIFY_THRESHOLD(默认值为8)，大于8的话把链表转换为红黑树，在红黑树中执行插入操作，否则进行链表的插入操作；遍历过程中若发现key已经存在直接覆盖value即可；
-                for (int binCount = 0; ; ++binCount) {
-                    if ((e = p.next) == null) {
-                        p.next = newNode(hash, key, value, null);
-                        if (binCount >= TREEIFY_THRESHOLD - 1) // -1 for 1st
-                            treeifyBin(tab, hash);
-                        break;
-                    }
-                    if (e.hash == hash &&
-                        ((k = e.key) == key || (key != null && key.equals(k))))
-                        break;
-                    p = e;
+final V putVal(int hash, K key, V value, boolean onlyIfAbsent,boolean evict) {
+    Node<K,V>[] tab; Node<K,V> p; int n, i;
+    //判断table是否为空，
+    if ((tab = table) == null || (n = tab.length) == 0)
+        //创建一个新的table数组，并且获取该数组的长度
+        n = (tab = resize()).length;
+    //根据键值key计算hash值得到插入的数组索引i，如果table[i]==null，新建节点直接添加   
+    if ((p = tab[i = (n - 1) & hash]) == null)
+        tab[i] = newNode(hash, key, value, null);
+    else {//如果对应的节点存在
+        // 若链表已经存在key，则将值赋给e
+        Node<K,V> e; K k;
+        //判断table[i]的首个元素是否和key一样，如果相同直接覆盖value
+        if (p.hash == hash && ((k = p.key) == key || (key != null && key.equals(k))))
+            e = p;
+        //判断table[i] 是否为treeNode，即table[i] 是否是红黑树。如果是，则直接在树中操作键值对
+        else if (p instanceof TreeNode)
+            e = ((TreeNode<K,V>)p).putTreeVal(this, tab, hash, key, value);
+        // 该链为链表
+        else {
+            //遍历table[i]，遍历过程中若发现key已经存在直接覆盖value即可；
+            for (int binCount = 0; ; ++binCount) {
+                // 链表不存在key
+                if ((e = p.next) == null) {
+                   // 添加到表尾
+                    p.next = newNode(hash, key, value, null);
+                    // 判断链表长度是否大于TREEIFY_THRESHOLD(默认值为8)，大于8的话把链表转换为红黑树
+                    if (binCount >= TREEIFY_THRESHOLD - 1) // -1 for 1st
+                        treeifyBin(tab, hash);
+                    break;
                 }
-            }
-            // 写入
-            if (e != null) { // existing mapping for key
-                V oldValue = e.value;
-                if (!onlyIfAbsent || oldValue == null)
-                    e.value = value;
-                afterNodeAccess(e);
-                return oldValue;
+                // 链表已经存在key
+                if (e.hash == hash && ((k = e.key) == key || (key != null && key.equals(k))))
+                    break;
+                p = e;
             }
         }
-        ++modCount;
-        // 插入成功后，判断实际存在的键值对数量size是否超多了最大容量threshold，如果超过，进行扩容
-        if (++size > threshold)
-            resize();
-        afterNodeInsertion(evict);
-        return null;
+        // e不是null，说明链表中有key了
+        if (e != null) { // existing mapping for key
+            V oldValue = e.value;
+            // 新值覆盖旧值
+            if (!onlyIfAbsent || oldValue == null)
+                e.value = value;
+            afterNodeAccess(e);
+            return oldValue;
+        }     
     }
+    ++modCount;
+    // 插入成功后，判断实际存在的键值对数量size是否超多了最大容量threshold，如果超过，进行扩容
+    if (++size > threshold)
+        resize();
+    afterNodeInsertion(evict);
+    return null; 
+}
 ````
 大致思路：
 1. 计算key的hash值，
